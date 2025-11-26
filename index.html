@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acoustic Signal & Propagation Simulator</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --panel-color: #1e1e1e;
+            --text-color: #e0e0e0;
+            --text-muted: #9aa0a6;
+            --accent: #00d2ff;
+            --mid-freq: #00ff9d;
+            --hi-freq: #ffffff;
+            --accent-dim: rgba(0, 210, 255, 0.1);
+            --border: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h2 { margin: 0; font-weight: 300; letter-spacing: 1px; color: #fff; }
+        .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px; }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 360px 1fr 300px;
+            gap: 20px;
+            max-width: 1700px;
+            width: 100%;
+        }
+
+        .panel {
+            background: var(--panel-color);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h3 { 
+            margin-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 10px; 
+            font-size: 0.85rem; color: var(--accent); text-transform: uppercase; letter-spacing: 1px;
+            display: flex; justify-content: space-between;
+        }
+
+        /* CONTROLS */
+        .control-section-title { font-size: 0.75rem; color: #666; text-transform: uppercase; margin: 20px 0 10px 0; border-bottom: 1px solid #333; display:block; }
+        
+        .control-group { margin-bottom: 15px; position: relative; }
+        .control-label { font-weight: bold; display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px; }
+        .control-val { color: var(--accent); font-family: monospace; }
+        
+        input[type=range] { width: 100%; accent-color: var(--accent); margin: 5px 0; cursor: pointer; }
+
+        /* Distance Slider Specifics */
+        .slider-wrapper { position: relative; margin-bottom: 30px; margin-top: 5px; }
+        .slider-ticks {
+            position: absolute; width: 100%; top: 25px; height: 20px;
+            font-size: 0.65rem; color: #666; pointer-events: none;
+        }
+        .tick { position: absolute; transform: translateX(-50%); text-align: center; }
+        .tick::before { content: '|'; display: block; margin-bottom: 1px; color: #444; }
+
+        /* Collapsible EQ */
+        details {
+            background: rgba(255,255,255,0.03);
+            border-radius: 4px;
+            margin-top: 15px;
+            overflow: hidden;
+            border: 1px solid transparent;
+        }
+        details[open] { border-color: #333; }
+        summary {
+            padding: 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #aaa;
+            user-select: none;
+            outline: none;
+        }
+        summary:hover { color: #fff; }
+        .eq-content { padding: 10px 15px 15px 15px; border-top: 1px solid #333; }
+
+        .radio-item { margin-bottom: 10px; background: rgba(255,255,255,0.03); padding: 8px; border-radius: 4px; border: 1px solid transparent; transition: 0.2s; }
+        .radio-item:hover { border-color: #555; background: rgba(255,255,255,0.05); }
+        .radio-item label { font-weight: bold; display: flex; align-items: center; gap: 8px; cursor: pointer; color: #fff; font-size: 0.9rem; }
+        .radio-item p { margin: 4px 0 0 24px; font-size: 0.7rem; color: var(--text-muted); line-height: 1.3; }
+        input[type="radio"] { accent-color: var(--accent); transform: scale(1.1); }
+
+        /* VISUALIZERS */
+        .viz-container { margin-bottom: 10px; position: relative; }
+        .canvas-wrapper {
+            background: #000;
+            border: 1px solid #444;
+            border-radius: 4px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+        canvas { display: block; width: 100%; }
+        .viz-label {
+            position: absolute; top: 8px; right: 10px; 
+            background: rgba(0,0,0,0.8); color: #aaa; 
+            font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; pointer-events: none;
+        }
+
+        .legend {
+            display: flex; gap: 15px; justify-content: center;
+            background: #111; padding: 8px; border-radius: 4px; border: 1px solid #333; margin-bottom: 15px;
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #aaa; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        /* METERS */
+        .spl-def { 
+            font-size: 0.75rem; color: #ccc; background: rgba(255,255,255,0.05); padding: 10px; 
+            border-radius: 4px; margin-bottom: 20px; line-height: 1.4; border-left: 3px solid #888;
+        }
+        .meter-group { margin-bottom: 20px; }
+        .meter-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; font-weight: bold; color:#fff; }
+        .meter-track { background: #111; height: 14px; width: 100%; border-radius: 3px; overflow: hidden; }
+        .meter-fill { height: 100%; width: 0%; transition: width 0.1s linear; }
+        .meter-def { font-size: 0.75rem; color: #999; margin-top: 4px; line-height: 1.3; }
+        
+        .peak .meter-fill { background: linear-gradient(90deg, #4caf50, #ffeb3b, #f44336); }
+        .rms .meter-fill { background: #2196f3; }
+        .lufs .meter-fill { background: #9c27b0; }
+
+        /* SAFETY TABLE */
+        .ref-table {
+            width: 100%; border-collapse: collapse; font-size: 0.7rem; color: #aaa; margin-top: 10px; border-top: 1px solid #333;
+        }
+        .ref-table th { text-align: left; padding: 6px 4px; border-bottom: 1px solid #333; color: var(--accent); }
+        .ref-table td { padding: 4px 4px; border-bottom: 1px solid #222; }
+        .ref-row-danger { color: #ff7777; font-weight: bold; }
+        .ref-row-warn { color: #ffcc66; }
+        .ref-row-safe { color: #88cc88; }
+
+        .status-box { 
+            background: var(--accent-dim); border-left: 4px solid var(--accent);
+            padding: 15px; border-radius: 0 4px 4px 0; margin-top: auto;
+        }
+        .status-text { font-size: 0.8rem; line-height: 1.4; }
+        .slider-hint { font-size: 0.65rem; color:#555; text-align: right; margin-top:-3px; font-style: italic;}
+
+        @media (max-width: 1200px) { .dashboard { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <h2>Acoustic Signal & Propagation Simulator</h2>
+    <div class="subtitle">Simulate Signal Chain (Source), Attenuation (Filters), and Propagation (Distance)</div>
+
+    <div class="dashboard">
+        
+        <div class="panel">
+            <h3>1. Environment & Source</h3>
+            <div class="slider-hint">Double-click sliders to reset</div>
+
+            <div class="slider-wrapper">
+                <div class="control-label">
+                    <span>Observer Distance</span>
+                    <span id="dist-val" class="control-val">1.0 m</span>
+                </div>
+                <input type="range" id="distSlider" min="0" max="100" value="0" step="0.1">
+                <div class="slider-ticks">
+                    <div class="tick" style="left: 0%">0m</div>
+                    <div class="tick" style="left: 50%">Highs Lost</div>
+                    <div class="tick" style="left: 75%">Mids Lost</div>
+                    <div class="tick" style="left: 100%">Lows Lost</div>
+                </div>
+            </div>
+            
+            <span class="control-section-title">Signal Source</span>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Master Volume</span>
+                    <span id="master-val" class="control-val">0 dB</span>
+                </div>
+                <input type="range" id="masterSlider" min="-25" max="25" value="0" step="1">
+                <div style="font-size:0.7rem; color:#666;">Total power. +25dB is Max Boost. -25dB is Max Cut.</div>
+            </div>
+
+            <details open>
+                <summary>Advanced Equalizer (EQ)</summary>
+                <div class="eq-content">
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Low Freq (Bass)</span>
+                            <span id="low-val" class="control-val">0 dB</span>
+                        </div>
+                        <input type="range" id="lowSlider" min="-25" max="25" value="0" step="1">
+                        <div style="font-size:0.7rem; color:#666;">&lt; 200Hz. Subwoofer/Engine rumble.</div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Mid Freq (Vocals)</span>
+                            <span id="mid-val" class="control-val">0 dB</span>
+                        </div>
+                        <input type="range" id="midSlider" min="-25" max="25" value="0" step="1">
+                        <div style="font-size:0.7rem; color:#666;">~1kHz. Speech & Harshness.</div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>High Freq (Treble)</span>
+                            <span id="high-val" class="control-val">0 dB</span>
+                        </div>
+                        <input type="range" id="highSlider" min="-25" max="25" value="0" step="1">
+                        <div style="font-size:0.7rem; color:#666;">&gt; 4kHz. Hiss & Clarity.</div>
+                    </div>
+                </div>
+            </details>
+
+            <div class="control-group" style="margin-top:20px;">
+                <div class="control-label">Meter Weighting</div>
+                <div class="radio-item">
+                    <label><input type="radio" name="weighting" value="Z" checked> dBZ (Physics / Flat)</label>
+                    <p>Raw pressure. No filter. Measures the true physical energy in the room. Essential for machinery vibration.</p>
+                </div>
+                <div class="radio-item">
+                    <label><input type="radio" name="weighting" value="A"> dBA (Human Safety)</label>
+                    <p>Cuts bass heavily. Mimics how the human ear ignores low frequencies at conversational volumes. Standard for OSHA.</p>
+                </div>
+                <div class="radio-item">
+                    <label><input type="radio" name="weighting" value="C"> dBC (Loud Environment)</label>
+                    <p>Allows more bass than A. Mimics the ear at loud volumes. Used for concerts and peak noise measurements.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>2. Analysis Domain</h3>
+            
+            <div class="viz-container">
+                <div class="canvas-wrapper">
+                    <canvas id="specCanvas" height="250"></canvas>
+                </div>
+                <div class="viz-label">FREQUENCY SPECTRUM (dBSPL)</div>
+            </div>
+
+            <div class="viz-container">
+                <div class="canvas-wrapper">
+                    <canvas id="physCanvas" height="180"></canvas>
+                </div>
+                <div class="viz-label">PHYSICAL MEDIUM (Air Particles)</div>
+            </div>
+            
+            <div class="legend">
+                <div class="legend-item"><span class="dot" style="background:var(--hi-freq)"></span> High Freq</div>
+                <div class="legend-item"><span class="dot" style="background:var(--mid-freq)"></span> Mid Freq</div>
+                <div class="legend-item"><span class="dot" style="background:var(--accent)"></span> Low Freq</div>
+            </div>
+
+            <div class="status-box" id="guide-box">
+                <span style="font-weight:bold; color:var(--accent); font-size:0.8rem; display:block; margin-bottom:5px;">OBSERVATION LOG</span>
+                <span id="guide-text" class="status-text">System Calibrated.</span>
+            </div>
+            
+            <div style="margin-top: 10px; font-size:0.75rem; text-align:right;">
+                <label style="cursor:pointer; color:#777;"><input type="checkbox" id="compareToggle"> Show Source Ghost Line</label>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>3. Metering & Safety</h3>
+
+            <div class="spl-def">
+                <strong>What is dBSPL?</strong><br>
+                "Sound Pressure Level" measures the physical force of the sound wave in the air relative to the threshold of human hearing (0 dB).
+            </div>
+
+            <div class="meter-group peak">
+                <div class="meter-header"><span>PEAK</span> <span id="val-peak" class="control-val">--</span></div>
+                <div class="meter-track"><div id="bar-peak" class="meter-fill"></div></div>
+                <div class="meter-def">
+                    <strong>"The Hand Clap"</strong><br>
+                    The absolute highest instant of sound. Good for checking if equipment is about to distort/clip.
+                </div>
+            </div>
+
+            <div class="meter-group rms">
+                <div class="meter-header"><span>RMS (Average)</span> <span id="val-rms" class="control-val">--</span></div>
+                <div class="meter-track"><div id="bar-rms" class="meter-fill"></div></div>
+                <div class="meter-def">
+                    <strong>"The Engine Roar"</strong><br>
+                    The continuous power of the sound. This represents the physical "heat" or energy load over time.
+                </div>
+            </div>
+
+            <div class="meter-group lufs">
+                <div class="meter-header"><span>LUFS</span> <span id="val-lufs" class="control-val">--</span></div>
+                <div class="meter-track"><div id="bar-lufs" class="meter-fill"></div></div>
+                <div class="meter-def">
+                    <strong>"The Human Ear"</strong><br>
+                    Perceived Loudness. How "loud" a person thinks it is. Used by TV & Streaming to balance volume.
+                </div>
+            </div>
+
+            <table class="ref-table">
+                <thead><tr><th>Level</th><th>Example</th><th>Safe Limit</th></tr></thead>
+                <tbody>
+                    <tr class="ref-row-danger"><td>140 dB</td><td>Jet Engine / Gunshot</td><td>Instant</td></tr>
+                    <tr class="ref-row-danger"><td>125 dB</td><td>Pain Threshold</td><td>&lt; 7s</td></tr>
+                    <tr class="ref-row-warn"><td>110 dB</td><td>Rock Concert</td><td>30 mins</td></tr>
+                    <tr class="ref-row-warn"><td>100 dB</td><td>Outboard Speedboat</td><td>1 hr</td></tr>
+                    <tr><td>90 dB</td><td>Lawnmower / Hair Dryer</td><td>8 hrs</td></tr>
+                    <tr><td>85 dB</td><td>Heavy Traffic</td><td>Action Lvl</td></tr>
+                    <tr><td>75 dB</td><td>Vacuum Cleaner</td><td>Safe</td></tr>
+                    <tr><td>60 dB</td><td>Normal Conversation</td><td>Safe</td></tr>
+                    <tr class="ref-row-safe"><td>40 dB</td><td>Quiet Library</td><td>Safe</td></tr>
+                    <tr class="ref-row-safe"><td>30 dB</td><td>Whisper / Studio</td><td>Safe</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+    const specC = document.getElementById('specCanvas');
+    const specCtx = specC.getContext('2d');
+    const physC = document.getElementById('physCanvas');
+    const physCtx = physC.getContext('2d');
+
+    function resize() {
+        specC.width = specC.parentElement.clientWidth;
+        physC.width = physC.parentElement.clientWidth;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Scale Config
+    const Y_MAX_DB = 130; 
+    const Y_MIN_DB = 30;  
+    const BASE_LEVEL = 85; 
+    
+    // State
+    let weight = 'Z';
+    let masterGain = 0;
+    let lowGain = 0;
+    let midGain = 0; 
+    let highGain = 0;
+    let distance = 1.0; 
+    let showGhost = false;
+    let time = 0;
+    
+    let peakHold = 0;
+    let rmsArr = new Array(15).fill(0);
+
+    const particles = Array.from({length: 450}, () => ({
+        x: Math.random(), y: Math.random()
+    }));
+
+    function logSlider(pos) {
+        const minp = 0; const maxp = 100;
+        const minv = Math.log(1); const maxv = Math.log(1000);
+        const scale = (maxv - minv) / (maxp - minp);
+        return Math.exp(minv + scale * (pos - minp));
+    }
+
+    // Weighting Filters
+    function getAWeight(f) {
+        const f2 = f*f;
+        const c1 = 12194**2; const c2 = 20.6**2; const c3 = 107.7**2; const c4 = 737.9**2;
+        const num = c1 * (f2**2);
+        const den = (f2 + c2) * Math.sqrt((f2 + c3)*(f2 + c4)) * (f2 + c1);
+        return (20 * Math.log10(num/den)) + 2.0;
+    }
+    function getCWeight(f) {
+        const f2 = f*f;
+        const c1 = 12194**2; const c2 = 20.6**2;
+        const num = c1 * f2;
+        const den = (f2 + c2) * (f2 + c1);
+        return (20 * Math.log10(num/den)) + 0.06;
+    }
+
+    // Physics Models
+    function getDistanceLoss(f, m) {
+        if(m <= 1) return 0;
+        const geo = 20 * Math.log10(m);
+        const air = (Math.pow(f, 1.4) / 400000) * m; 
+        return geo + air;
+    }
+
+    // Return separate Air vs Geo loss for Physics Viz
+    function getLossComponents(f, m) {
+        if(m <= 1) return {geo:0, air:0};
+        const geo = 20 * Math.log10(m);
+        const air = (Math.pow(f, 1.4) / 400000) * m;
+        return {geo, air};
+    }
+
+    function getSourceDB(f) {
+        let amp = BASE_LEVEL + masterGain; 
+        
+        // Pink Noise approx
+        const kick = 8 * Math.exp(-Math.pow((f - 60)/25, 2));
+        const snare = 5 * Math.exp(-Math.pow((f - 1000)/300, 2)); 
+        const vocal = 5 * Math.exp(-Math.pow((f - 3000)/800, 2));
+        
+        // EQ Logic
+        if(f < 200) amp += lowGain * (1 - (f/200));
+
+        const midBell = Math.exp(-Math.pow((f - 1000)/600, 2));
+        amp += midGain * midBell;
+
+        if(f > 4000) {
+            let ratio = (f - 4000) / 16000;
+            if(ratio > 1) ratio = 1;
+            amp += highGain * ratio;
+        }
+
+        const jitter = (Math.random() - 0.5) * 1.5;
+        return amp + kick + snare + vocal + jitter;
+    }
+
+    // --- DRAW LOOP ---
+    function draw() {
+        const w = specC.width;
+        const h = specC.height;
+        
+        specCtx.fillStyle = '#111'; specCtx.fillRect(0,0,w,h);
+        physCtx.fillStyle = '#111'; physCtx.fillRect(0,0,w,h);
+        drawLogGrid(specCtx, w, h);
+
+        const points = 300; 
+        let pathRef = [];
+        let pathObs = [];
+        let sumPower = 0;
+        let maxDB = -Infinity;
+
+        const minLog = Math.log10(20); 
+        const maxLog = Math.log10(20000);
+
+        for(let i=0; i<points; i++) {
+            const ratio = i/points;
+            const f = Math.pow(10, minLog + ratio*(maxLog - minLog));
+            
+            const srcZ = getSourceDB(f); 
+            const loss = getDistanceLoss(f, distance);
+            const obsZ = srcZ - loss; 
+            
+            let offset = 0;
+            if(weight === 'A') offset = getAWeight(f);
+            if(weight === 'C') offset = getCWeight(f);
+            
+            let finalDB = obsZ + offset;
+            
+            let yObs = h - ((finalDB - Y_MIN_DB) / (Y_MAX_DB - Y_MIN_DB)) * h;
+            if(yObs < 0) yObs = 0; 
+            if(yObs > h) yObs = h;
+
+            const yRef = h - ((srcZ - Y_MIN_DB) / (Y_MAX_DB - Y_MIN_DB)) * h;
+            const x = i * (w/points);
+            
+            pathRef.push({x, y: yRef});
+            pathObs.push({x, y: yObs});
+
+            sumPower += Math.pow(10, finalDB/10);
+            if(finalDB > maxDB) maxDB = finalDB;
+        }
+
+        if(showGhost) {
+            specCtx.beginPath(); specCtx.strokeStyle = '#444'; specCtx.setLineDash([4,4]);
+            pathRef.forEach((p,i)=> i==0?specCtx.moveTo(p.x,p.y):specCtx.lineTo(p.x,p.y));
+            specCtx.stroke(); specCtx.setLineDash([]);
+        }
+        
+        specCtx.beginPath(); specCtx.strokeStyle = '#00d2ff'; specCtx.lineWidth=2;
+        specCtx.fillStyle = 'rgba(0, 210, 255, 0.15)';
+        specCtx.moveTo(0, h);
+        pathObs.forEach(p => specCtx.lineTo(p.x, p.y));
+        specCtx.lineTo(w, h);
+        specCtx.fill(); specCtx.stroke();
+
+        drawParticles(physCtx, physC.width, physC.height);
+        updateMeters(maxDB, 10 * Math.log10(sumPower/points));
+        updateGuide();
+
+        time++;
+        requestAnimationFrame(draw);
+    }
+
+    function drawLogGrid(ctx, w, h) {
+        ctx.strokeStyle = '#333'; ctx.lineWidth=1; ctx.font='9px monospace'; ctx.fillStyle='#777';
+        [120, 90, 60, 30].forEach(db => {
+            const y = h - ((db - Y_MIN_DB)/(Y_MAX_DB - Y_MIN_DB))*h;
+            ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+            ctx.fillText(db+" dB", 5, y-3);
+        });
+        
+        const minLog = Math.log10(20); 
+        const maxLog = Math.log10(20000);
+        
+        const freqs = [63, 100, 250, 1000, 4000, 10000];
+        freqs.forEach(f => {
+            const x = ((Math.log10(f)-minLog)/(maxLog-minLog))*w;
+            if(x >=0 && x <=w) {
+                ctx.beginPath(); ctx.strokeStyle= (f==1000 || f==100)?'#666':'#444'; 
+                ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+                let label = f >= 1000 ? (f/1000)+'k' : f;
+                ctx.fillText(label, x+3, h-5);
+            }
+        });
+
+        // Highlight Speech Range (300Hz - 3kHz)
+        const xSpeechStart = ((Math.log10(300)-minLog)/(maxLog-minLog))*w;
+        const xSpeechEnd = ((Math.log10(3000)-minLog)/(maxLog-minLog))*w;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.fillRect(xSpeechStart, 0, xSpeechEnd - xSpeechStart, h);
+        ctx.fillStyle = "#888";
+        ctx.fillText("Speech Range", xSpeechStart + 10, 15);
+    }
+
+    function drawParticles(ctx, w, h) {
+        // Piston
+        const totalBassDb = lowGain + masterGain;
+        const pistonAmp = (Math.pow(10, totalBassDb/35)) * 6; 
+        const px = 20 + Math.sin(time*0.1) * pistonAmp;
+        ctx.fillStyle = '#666'; ctx.fillRect(0, 10, px, h-20);
+        ctx.fillStyle = '#aaa'; ctx.fillRect(px, 10, 4, h-20);
+
+        // Physics Calculation
+        const bassLoss = getLossComponents(60, distance);
+        const midLoss = getLossComponents(1000, distance);
+        const highLoss = getLossComponents(8000, distance);
+
+        const dampGeo = 0.4;
+        const effBass = (lowGain + masterGain) - (bassLoss.geo * dampGeo + bassLoss.air);
+        const effMid  = (midGain + masterGain) - (midLoss.geo * dampGeo + midLoss.air);
+        const effHigh = (highGain + masterGain) - (highLoss.geo * dampGeo + highLoss.air);
+
+        const airLossHigh = highLoss.air;
+        const airLossMid = midLoss.air;
+        const airLossBass = bassLoss.air;
+
+        const hfAlive = (airLossHigh < 30) && (highGain+masterGain > -20);
+        const mfAlive = (airLossMid < 15) && (midGain+masterGain > -20);
+        const lfAlive = (airLossBass < 10) && (lowGain+masterGain > -20);
+
+        const lfScale = Math.pow(10, effBass/35);
+        const mfScale = Math.pow(10, effMid/35);
+        const hfScale = Math.pow(10, effHigh/35);
+
+        particles.forEach(p => {
+            const lf = Math.sin((time*0.1) - (p.x*10)) * (15 * lfScale); 
+            const mf = Math.sin((time*0.4) - (p.x*30)) * (4 * mfScale); 
+            const hfRaw = Math.sin((time*0.9) - (p.x*80));
+            const hf = hfRaw * (5 * hfScale); 
+
+            let x = 30 + (p.x * (w-40)) + lf + mf + hf;
+            let y = 10 + p.y * (h-20);
+
+            let color = '#333'; 
+            let size = 2;
+
+            if(lfAlive) {
+                color = '#00d2ff'; 
+                if(mfAlive) {
+                    color = '#00ff9d'; 
+                    if(hfAlive && Math.abs(hfRaw) > 0.4) {
+                        color = '#ffffff'; 
+                        size = 1.5;
+                    }
+                }
+            }
+
+            ctx.fillStyle = color;
+            ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI*2); ctx.fill();
+        });
+    }
+
+    function updateMeters(peak, rms) {
+        if(peak > peakHold) peakHold = peak; else peakHold -= 0.5;
+        rmsArr.push(rms); rmsArr.shift();
+        const avgRMS = rmsArr.reduce((a,b)=>a+b)/rmsArr.length;
+        
+        let lufs = avgRMS - 1;
+        if(weight === 'Z' && (lowGain+masterGain) > 10) lufs -= 6; 
+        
+        setBar('peak', peakHold);
+        setBar('rms', avgRMS);
+        setBar('lufs', lufs);
+
+        const danger = (avgRMS > 85 && weight === 'A' && (lowGain > 10));
+        const guideBox = document.getElementById('guide-box');
+        guideBox.style.borderLeftColor = danger ? '#ff4444' : '#00d2ff';
+        if(danger) guideBox.style.backgroundColor = 'rgba(255, 68, 68, 0.1)';
+        else guideBox.style.backgroundColor = 'rgba(0, 210, 255, 0.1)';
+    }
+
+    function setBar(id, val) {
+        let pct = ((val - 30) / (120 - 30)) * 100;
+        pct = Math.max(0, Math.min(100, pct));
+        document.getElementById('bar-'+id).style.width = pct + '%';
+        document.getElementById('val-'+id).innerText = val.toFixed(1) + (id==='lufs'?' LU':' dB');
+    }
+
+    function updateGuide() {
+        const txt = document.getElementById('guide-text');
+        const netBass = lowGain + masterGain;
+        
+        if(distance > 300 && highGain < 10) {
+            txt.innerHTML = "<strong>Distance Falloff:</strong> Highs and Mids are gone. Sound is muddy (Blue particles only).";
+        } else if (netBass > 15 && weight === 'A') {
+            txt.innerHTML = "<strong style='color:#ff4444'>Safety Warning:</strong> dBA meter reads low, but Piston/Particle energy is high.";
+        } else if (masterGain < -15) {
+            txt.innerHTML = "<strong>Attenuation:</strong> Signal is weak. Particles are barely moving.";
+        } else {
+            txt.innerHTML = "<strong>System Active.</strong> Use sliders to simulate EQ. Double-click sliders to reset.";
+        }
+    }
+
+    // --- SLIDER LOGIC & RESET ---
+    function updateLabel(id, val) {
+        const sign = val > 0 ? "+" : "";
+        document.getElementById(id).innerText = sign + val + " dB";
+    }
+
+    const addReset = (id, defaultVal) => {
+        const el = document.getElementById(id);
+        const update = (e) => {
+            const val = parseFloat(e.target.value);
+            if(id === 'distSlider') {
+                distance = logSlider(val);
+                document.getElementById('dist-val').innerText = distance.toFixed(1) + " m";
+            } else {
+                if(id === 'masterSlider') masterGain = val;
+                if(id === 'lowSlider') lowGain = val;
+                if(id === 'midSlider') midGain = val;
+                if(id === 'highSlider') highGain = val;
+                updateLabel(id.replace('Slider','-val'), val);
+            }
+        };
+        el.oninput = update;
+        el.ondblclick = () => {
+            el.value = defaultVal;
+            el.dispatchEvent(new Event('input'));
+        };
+    };
+
+    addReset('masterSlider', 0);
+    addReset('lowSlider', 0);
+    addReset('midSlider', 0);
+    addReset('highSlider', 0);
+    addReset('distSlider', 0);
+
+    document.querySelectorAll('input[name=weighting]').forEach(r => {
+        r.onchange = (e) => weight = e.target.value;
+    });
+    document.getElementById('compareToggle').onchange = (e) => showGhost = e.target.checked;
+
+    draw();
+
+</script>
+</body>
+</html>

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acoustic Signal & Propagation Simulator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Acoustic Signal Simulator</title>
     <style>
         :root {
             --bg-color: #121212;
@@ -18,36 +18,59 @@
         }
 
         body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             margin: 0;
-            padding: 20px;
+            padding: 15px;
             display: flex;
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        h2 { margin: 0; font-weight: 300; letter-spacing: 1px; color: #fff; }
-        .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px; }
+        h2 { margin: 0; font-weight: 300; letter-spacing: 1px; color: #fff; font-size: 1.5rem; text-align: center; }
+        .subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px; text-align: center; }
 
+        /* --- RESPONSIVE GRID SYSTEM --- */
         .dashboard {
             display: grid;
-            grid-template-columns: 360px 1fr 300px;
+            /* UPDATED: Slightly narrower side cols to fit iPad Portrait */
+            grid-template-columns: 300px 1fr 280px; 
+            grid-template-areas: "controls visuals meters";
             gap: 20px;
             max-width: 1700px;
             width: 100%;
         }
 
+        /* UPDATED BREAKPOINT: Only stack on Phones (< 768px) */
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                grid-template-areas: 
+                    "visuals"
+                    "controls"
+                    "meters";
+            }
+            body { padding: 10px; }
+            h2 { font-size: 1.2rem; }
+            .dashboard { gap: 15px; }
+        }
+
+        /* --- PANELS --- */
         .panel {
             background: var(--panel-color);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 12px;
             padding: 20px;
             display: flex;
             flex-direction: column;
         }
+
+        #panel-controls { grid-area: controls; }
+        #panel-visuals { grid-area: visuals; }
+        #panel-meters { grid-area: meters; }
 
         h3 { 
             margin-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 10px; 
@@ -55,19 +78,50 @@
             display: flex; justify-content: space-between;
         }
 
-        /* CONTROLS */
+        /* --- CONTROLS --- */
         .control-section-title { font-size: 0.75rem; color: #666; text-transform: uppercase; margin: 20px 0 10px 0; border-bottom: 1px solid #333; display:block; }
         
-        .control-group { margin-bottom: 15px; position: relative; }
-        .control-label { font-weight: bold; display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px; }
+        .control-group { margin-bottom: 20px; position: relative; }
+        .control-label { font-weight: bold; display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 8px; }
         .control-val { color: var(--accent); font-family: monospace; }
         
-        input[type=range] { width: 100%; accent-color: var(--accent); margin: 5px 0; cursor: pointer; }
+        /* TOUCH FRIENDLY SLIDERS */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            outline: none;
+            margin: 10px 0;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 210, 255, 0.3);
+            border: 2px solid #fff;
+        }
+        
+        input[type=range]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: 2px solid #fff;
+        }
 
-        /* Distance Slider Specifics */
-        .slider-wrapper { position: relative; margin-bottom: 30px; margin-top: 5px; }
+        .slider-wrapper { position: relative; margin-bottom: 35px; margin-top: 10px; }
         .slider-ticks {
-            position: absolute; width: 100%; top: 25px; height: 20px;
+            position: absolute; width: 100%; top: 30px; height: 20px;
             font-size: 0.65rem; color: #666; pointer-events: none;
         }
         .tick { position: absolute; transform: translateX(-50%); text-align: center; }
@@ -76,31 +130,31 @@
         /* Collapsible EQ */
         details {
             background: rgba(255,255,255,0.03);
-            border-radius: 4px;
+            border-radius: 8px;
             margin-top: 15px;
             overflow: hidden;
             border: 1px solid transparent;
         }
         details[open] { border-color: #333; }
         summary {
-            padding: 10px;
+            padding: 15px;
             cursor: pointer;
-            font-size: 0.8rem;
+            font-size: 0.9rem;
             font-weight: bold;
             color: #aaa;
             user-select: none;
             outline: none;
         }
-        summary:hover { color: #fff; }
-        .eq-content { padding: 10px 15px 15px 15px; border-top: 1px solid #333; }
+        summary:active { background: rgba(255,255,255,0.05); }
+        .eq-content { padding: 5px 15px 15px 15px; border-top: 1px solid #333; }
 
-        .radio-item { margin-bottom: 10px; background: rgba(255,255,255,0.03); padding: 8px; border-radius: 4px; border: 1px solid transparent; transition: 0.2s; }
-        .radio-item:hover { border-color: #555; background: rgba(255,255,255,0.05); }
-        .radio-item label { font-weight: bold; display: flex; align-items: center; gap: 8px; cursor: pointer; color: #fff; font-size: 0.9rem; }
-        .radio-item p { margin: 4px 0 0 24px; font-size: 0.7rem; color: var(--text-muted); line-height: 1.3; }
-        input[type="radio"] { accent-color: var(--accent); transform: scale(1.1); }
+        .radio-item { margin-bottom: 10px; background: rgba(255,255,255,0.03); padding: 12px; border-radius: 6px; border: 1px solid transparent; transition: 0.2s; }
+        .radio-item:active { border-color: #555; background: rgba(255,255,255,0.08); }
+        .radio-item label { font-weight: bold; display: flex; align-items: center; gap: 12px; cursor: pointer; color: #fff; font-size: 0.95rem; }
+        .radio-item p { margin: 6px 0 0 28px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.3; }
+        input[type="radio"] { accent-color: var(--accent); transform: scale(1.3); }
 
-        /* VISUALIZERS */
+        /* --- VISUALIZERS --- */
         .viz-container { margin-bottom: 10px; position: relative; }
         .canvas-wrapper {
             background: #000;
@@ -113,37 +167,36 @@
         .viz-label {
             position: absolute; top: 8px; right: 10px; 
             background: rgba(0,0,0,0.8); color: #aaa; 
-            font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; pointer-events: none;
+            font-size: 0.65rem; padding: 4px 8px; border-radius: 4px; pointer-events: none;
         }
 
         .legend {
             display: flex; gap: 15px; justify-content: center;
-            background: #111; padding: 8px; border-radius: 4px; border: 1px solid #333; margin-bottom: 15px;
+            background: #111; padding: 10px; border-radius: 4px; border: 1px solid #333; margin-bottom: 15px;
         }
-        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #aaa; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: #aaa; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
 
-        /* METERS */
+        /* --- METERS --- */
         .spl-def { 
-            font-size: 0.75rem; color: #ccc; background: rgba(255,255,255,0.05); padding: 10px; 
-            border-radius: 4px; margin-bottom: 20px; line-height: 1.4; border-left: 3px solid #888;
+            font-size: 0.75rem; color: #ccc; background: rgba(255,255,255,0.05); padding: 12px; 
+            border-radius: 6px; margin-bottom: 20px; line-height: 1.4; border-left: 3px solid #888;
         }
         .meter-group { margin-bottom: 20px; }
-        .meter-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; font-weight: bold; color:#fff; }
-        .meter-track { background: #111; height: 14px; width: 100%; border-radius: 3px; overflow: hidden; }
+        .meter-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; font-weight: bold; color:#fff; }
+        .meter-track { background: #111; height: 18px; width: 100%; border-radius: 4px; overflow: hidden; }
         .meter-fill { height: 100%; width: 0%; transition: width 0.1s linear; }
-        .meter-def { font-size: 0.75rem; color: #999; margin-top: 4px; line-height: 1.3; }
+        .meter-def { font-size: 0.75rem; color: #999; margin-top: 6px; line-height: 1.3; }
         
         .peak .meter-fill { background: linear-gradient(90deg, #4caf50, #ffeb3b, #f44336); }
         .rms .meter-fill { background: #2196f3; }
         .lufs .meter-fill { background: #9c27b0; }
 
-        /* SAFETY TABLE */
         .ref-table {
-            width: 100%; border-collapse: collapse; font-size: 0.7rem; color: #aaa; margin-top: 10px; border-top: 1px solid #333;
+            width: 100%; border-collapse: collapse; font-size: 0.75rem; color: #aaa; margin-top: 10px; border-top: 1px solid #333;
         }
-        .ref-table th { text-align: left; padding: 6px 4px; border-bottom: 1px solid #333; color: var(--accent); }
-        .ref-table td { padding: 4px 4px; border-bottom: 1px solid #222; }
+        .ref-table th { text-align: left; padding: 8px 4px; border-bottom: 1px solid #333; color: var(--accent); }
+        .ref-table td { padding: 6px 4px; border-bottom: 1px solid #222; }
         .ref-row-danger { color: #ff7777; font-weight: bold; }
         .ref-row-warn { color: #ffcc66; }
         .ref-row-safe { color: #88cc88; }
@@ -152,10 +205,9 @@
             background: var(--accent-dim); border-left: 4px solid var(--accent);
             padding: 15px; border-radius: 0 4px 4px 0; margin-top: auto;
         }
-        .status-text { font-size: 0.8rem; line-height: 1.4; }
-        .slider-hint { font-size: 0.65rem; color:#555; text-align: right; margin-top:-3px; font-style: italic;}
+        .status-text { font-size: 0.85rem; line-height: 1.4; }
+        .slider-hint { font-size: 0.7rem; color:#666; text-align: right; margin-top:-5px; font-style: italic;}
 
-        @media (max-width: 1200px) { .dashboard { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -165,9 +217,9 @@
 
     <div class="dashboard">
         
-        <div class="panel">
+        <div class="panel" id="panel-controls">
             <h3>1. Environment & Source</h3>
-            <div class="slider-hint">Double-click sliders to reset</div>
+            <div class="slider-hint">Double-tap sliders to reset</div>
 
             <div class="slider-wrapper">
                 <div class="control-label">
@@ -243,7 +295,7 @@
             </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="panel-visuals">
             <h3>2. Analysis Domain</h3>
             
             <div class="viz-container">
@@ -276,7 +328,7 @@
             </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="panel-meters">
             <h3>3. Metering & Safety</h3>
 
             <div class="spl-def">
@@ -287,28 +339,19 @@
             <div class="meter-group peak">
                 <div class="meter-header"><span>PEAK</span> <span id="val-peak" class="control-val">--</span></div>
                 <div class="meter-track"><div id="bar-peak" class="meter-fill"></div></div>
-                <div class="meter-def">
-                    <strong>"The Hand Clap"</strong><br>
-                    The absolute highest instant of sound. Good for checking if equipment is about to distort/clip.
-                </div>
+                <div class="meter-def"><strong>"The Hand Clap"</strong> - Absolute highest spike. Detects clipping.</div>
             </div>
 
             <div class="meter-group rms">
                 <div class="meter-header"><span>RMS (Average)</span> <span id="val-rms" class="control-val">--</span></div>
                 <div class="meter-track"><div id="bar-rms" class="meter-fill"></div></div>
-                <div class="meter-def">
-                    <strong>"The Engine Roar"</strong><br>
-                    The continuous power of the sound. This represents the physical "heat" or energy load over time.
-                </div>
+                <div class="meter-def"><strong>"The Engine Roar"</strong> - Continuous power. Represents heat load.</div>
             </div>
 
             <div class="meter-group lufs">
                 <div class="meter-header"><span>LUFS</span> <span id="val-lufs" class="control-val">--</span></div>
                 <div class="meter-track"><div id="bar-lufs" class="meter-fill"></div></div>
-                <div class="meter-def">
-                    <strong>"The Human Ear"</strong><br>
-                    Perceived Loudness. How "loud" a person thinks it is. Used by TV & Streaming to balance volume.
-                </div>
+                <div class="meter-def"><strong>"The Human Ear"</strong> - Perceived loudness. Used for broadcasting.</div>
             </div>
 
             <table class="ref-table">
@@ -340,6 +383,7 @@
         physC.width = physC.parentElement.clientWidth;
     }
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
     resize();
 
     // Scale Config
@@ -395,7 +439,6 @@
         return geo + air;
     }
 
-    // Return separate Air vs Geo loss for Physics Viz
     function getLossComponents(f, m) {
         if(m <= 1) return {geo:0, air:0};
         const geo = 20 * Math.log10(m);
@@ -538,11 +581,13 @@
         const midLoss = getLossComponents(1000, distance);
         const highLoss = getLossComponents(8000, distance);
 
+        // Effective Gains (Motion)
         const dampGeo = 0.4;
         const effBass = (lowGain + masterGain) - (bassLoss.geo * dampGeo + bassLoss.air);
         const effMid  = (midGain + masterGain) - (midLoss.geo * dampGeo + midLoss.air);
         const effHigh = (highGain + masterGain) - (highLoss.geo * dampGeo + highLoss.air);
 
+        // Thresholds (Color)
         const airLossHigh = highLoss.air;
         const airLossMid = midLoss.air;
         const airLossBass = bassLoss.air;
@@ -620,7 +665,7 @@
         } else if (masterGain < -15) {
             txt.innerHTML = "<strong>Attenuation:</strong> Signal is weak. Particles are barely moving.";
         } else {
-            txt.innerHTML = "<strong>System Active.</strong> Use sliders to simulate EQ. Double-click sliders to reset.";
+            txt.innerHTML = "<strong>System Active.</strong> Use sliders to simulate EQ. Double-tap sliders to reset.";
         }
     }
 
@@ -667,4 +712,4 @@
 
 </script>
 </body>
-</html>
+</html>	
